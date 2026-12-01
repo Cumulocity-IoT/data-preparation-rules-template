@@ -2,9 +2,9 @@
  * Example rule: records each temperature reading as a measurement, and uses onDeviceCreate to choose
  * what is created for a sensor Cumulocity doesn't know yet.
  *
- * A sensor that reports its site is created in the site's "Temperature sensors" group, and the site's
- * asset under its region's asset if reported. A sensor that reports no site isn't created, and its
- * readings are discarded.
+ * A sensor that reports its site is created in the site's "Temperature sensors" group, and a new site's
+ * asset under its region's asset if reported. A site that already exists keeps its parents. A sensor that
+ * reports no site isn't created, and its readings are discarded.
  *
  * Expected incoming payload (JSON text):
  *   { "site": "North", "region": "East", "temperature": 21.5 }   (region optional, site optional)

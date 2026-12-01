@@ -83,7 +83,8 @@ a default device is created. With it, the rule decides what is created: a custom
 assets, groups and their parents, or nothing (`[]`), which discards the outputs for that ID.
 See the [`site-devices`](rules/site-devices) example rule, which creates a sensor with its own type
 and fragment in a group of a new site asset, and the site under a region asset if the message gives one, and [`gateway-sensors`](rules/gateway-sensors),
-which creates a gateway and its sensors as child devices in one call.
+which creates a gateway and its sensors as child devices in one call. An object that already exists is reused, but keeps
+its parents: it isn't linked to the parents `onDeviceCreate` names for it.
 
 The Smart Function runs in a **restricted runtime** — not Node.js, not a browser.
 
@@ -206,7 +207,8 @@ Only those sections change, and comments inside them are lost; the rest of the f
 
 Tests never actually create anything on the platform and make no requests: they assume every parent named
 by an ID or by a group path exists, that no group a `CreateGroup` returns exists before the test's first input, and
-don't check that `owner` is a user in the tenant.
+don't check that `owner` is a user in the tenant. As on the platform, an object an earlier input created keeps its
+parents, so a later input shows no link of it to a new parent.
 
 See the [`site-devices`](rules/site-devices) and [`gateway-sensors`](rules/gateway-sensors) example rules.
 
