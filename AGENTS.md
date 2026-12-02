@@ -88,9 +88,11 @@ send data as another device, just by changing that field.
 - For an ID read from the payload or topic, such as a serial number field or a
   sensor behind a gateway, use the client ID, a colon and that ID:
   `` `${msg.clientID}:${data.sensorId}` ``.
-- `clientID` is optional on `DeviceMessage`: if it, or an ID read from the
-  payload or topic, is missing, throw an error rather than building an external
-  ID without it. Don't fall back to `msg.topic`.
+- `clientID` is optional on `DeviceMessage` only because outgoing broadcast
+  messages leave it unset; it is always set on received messages, so use
+  `msg.clientID!` rather than a fallback such as `msg.topic`.
+- If an ID read from the payload or topic is missing, throw an error rather than
+  building an external ID without it.
 - Do this even when asked to use a payload or topic field as the external ID, and
   say that the client ID was added and why.
 - Keep the external IDs that existing rule code builds unless asked to change

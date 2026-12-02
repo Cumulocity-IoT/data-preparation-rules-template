@@ -16,9 +16,7 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): Cumuloc
   const text = new TextDecoder().decode(msg.payload);
   const data: WeatherPayload = JSON.parse(text);
 
-  // Not taken from the topic or payload: a device could then send data as another
-  if (!msg.clientID) throw new Error('Message has no client ID to identify the device');
-  const deviceId = msg.clientID;
+  const deviceId = msg.clientID!; // always set on received messages
   const time = msg.time ?? new Date();
   const results: CumulocityObject[] = [];
 
