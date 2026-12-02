@@ -20,7 +20,9 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): Cumuloc
     return [];
   }
 
-  const deviceId = msg.clientID ?? msg.topic;
+  // Not taken from the topic or payload: a device could then send data as another
+  if (!msg.clientID) throw new Error('Message has no client ID to identify the device');
+  const deviceId = msg.clientID;
   const alarm: Alarm = {
     cumulocityType: 'alarm',
     externalSource: [{ externalId: deviceId, type: 'c8y_Serial' }],

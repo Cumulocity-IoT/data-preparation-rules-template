@@ -16,7 +16,9 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): Cumuloc
   if (lines.length < 2) return [];
 
   const headers = lines[0].split('|').map((h) => h.trim());
-  const deviceId = msg.clientID ?? msg.topic;
+  // Not taken from the topic or payload: a device could then send data as another
+  if (!msg.clientID) throw new Error('Message has no client ID to identify the device');
+  const deviceId = msg.clientID;
   const time = new Date(msg.time ?? Date.now());
   const results: CumulocityObject[] = [];
 
