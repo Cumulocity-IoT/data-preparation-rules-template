@@ -205,10 +205,10 @@ run `npm run test -- --update-expected` (optionally with a rule folder), then re
 Only those sections change, and comments inside them are lost; the rest of the file is left as it is. For a rule without
 `onDeviceCreate`, any `expectedDeviceCreation` is removed. A test with an error is left unchanged.
 
-Tests never actually create anything on the platform and make no requests: they assume every parent named
-by an ID or by a group path exists, that no group a `CreateGroup` returns exists before the test's first input, and
-don't check that `owner` is a user in the tenant. As on the platform, an object an earlier input created keeps its
-parents, so a later input shows no link of it to a new parent.
+Tests never actually create anything on the platform and make no requests. Each test starts as though no object
+`onDeviceCreate` returns exists yet, though it assumes that parents that it does not return, but names by an ID or a
+group path, already exist. Tests don't check that `owner` is a user in the tenant. As on the platform, an object an
+earlier input created keeps its parents, so a later input shows no link of it to a new parent.
 
 See the [`site-devices`](rules/site-devices) and [`gateway-sensors`](rules/gateway-sensors) example rules.
 

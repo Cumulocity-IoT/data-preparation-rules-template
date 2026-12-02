@@ -229,6 +229,9 @@ and groups by `path` and `rootAsset`. The order of objects and links doesn't mat
   parent by `{path, rootAsset}`, where `rootAsset` is `{externalAssetId: <id>}`.
 - A parent can instead be its index in `objects`. Use a reference where there is one; an index
   can be clearer for a group with a long path.
+- A test makes no requests. Each test starts as though no object `onDeviceCreate` returns
+  exists yet, though it assumes that parents that it does not return, but names by an ID or a
+  group path, already exist. `owner` isn't checked.
 - An object that an earlier input created is listed once.
 - `npm run test -- --update-expected` writes each test's `expectedOutput`, and `expectedDeviceCreation`
   for a rule with `onDeviceCreate`, from what it does; comments inside those sections are lost. Review the
