@@ -8,4 +8,5 @@ inputs:
     clientID: "node-01"
     time: "2026-01-01T12:00:00.000Z"
 
-expectedOutput: []
+expectedOutput:
+  - []

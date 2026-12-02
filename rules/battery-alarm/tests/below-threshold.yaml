@@ -15,19 +15,17 @@ inputs:
 expectedOutput:
   - - cumulocityType: alarm
       externalSource:
-        - externalId: sensor01
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: sensor01}
       payload:
         type: c8y_BatteryAlarm
-        text: "Battery level low: 15%"
+        time: 2026-01-01T12:00:00.000Z
         severity: MAJOR
-        time: "2026-01-01T12:00:00.000Z"
+        text: "Battery level low: 15%"
   - - cumulocityType: alarm
       externalSource:
-        - externalId: sensor01
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: sensor01}
       payload:
         type: c8y_BatteryAlarm
-        text: "Battery level low: 3%"
+        time: 2026-01-01T12:01:00.000Z
         severity: CRITICAL
-        time: "2026-01-01T12:01:00.000Z"
+        text: "Battery level low: 3%"

@@ -13,26 +13,30 @@ inputs:
     clientID: "sensor02"
     time: "2026-01-01T12:01:00.000Z"
 
+expectedOutput:
+  - - cumulocityType: measurement
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor01}
+      payload:
+        type: acme_Temperature
+        time: 2026-01-01T12:00:00.000Z
+        acme_Temperature:
+          T:
+            value: 21.5
+            unit: C
+  - - cumulocityType: measurement
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor02}
+      payload:
+        type: acme_Temperature
+        time: 2026-01-01T12:01:00.000Z
+        acme_Temperature:
+          T:
+            value: 19
+            unit: C
+
 expectedDeviceCreation:
   objects:
-    - cumulocityType: device
-      externalSource:
-        - type: c8y_Serial
-          externalId: sensor01
-      managedObject:
-        name: Sensor sensor01
-        type: acme_TemperatureSensor
-        c8y_Hardware:
-          serialNumber: sensor01
-    - cumulocityType: device
-      externalSource:
-        - type: c8y_Serial
-          externalId: sensor02
-      managedObject:
-        name: Sensor sensor02
-        type: acme_TemperatureSensor
-        c8y_Hardware:
-          serialNumber: sensor02
     - cumulocityType: asset
       externalAssetId: region-east
       managedObject:
@@ -44,13 +48,29 @@ expectedDeviceCreation:
         type: acme_Site
         name: Site North
     - cumulocityType: group
-      path: ["Temperature sensors"]
-      rootAsset: { externalAssetId: site-north }
+      path: [Temperature sensors]
+      rootAsset: {externalAssetId: site-north}
       managedObject: {}
+    - cumulocityType: device
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor01}
+      managedObject:
+        name: Sensor sensor01
+        type: acme_TemperatureSensor
+        c8y_Hardware:
+          serialNumber: sensor01
+    - cumulocityType: device
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor02}
+      managedObject:
+        name: Sensor sensor02
+        type: acme_TemperatureSensor
+        c8y_Hardware:
+          serialNumber: sensor02
   links:
-    - child: { externalAssetId: site-north }
-      parent: { externalAssetId: region-east }
-    - child: { type: c8y_Serial, externalId: sensor01 }
-      parent: { path: ["Temperature sensors"], rootAsset: { externalAssetId: site-north } }
-    - child: { type: c8y_Serial, externalId: sensor02 }
-      parent: { path: ["Temperature sensors"], rootAsset: { externalAssetId: site-north } }
+    - child: {externalAssetId: site-north}
+      parent: {externalAssetId: region-east}
+    - child: {type: c8y_Serial, externalId: sensor01}
+      parent: {path: [Temperature sensors], rootAsset: {externalAssetId: site-north}}
+    - child: {type: c8y_Serial, externalId: sensor02}
+      parent: {path: [Temperature sensors], rootAsset: {externalAssetId: site-north}}

@@ -11,12 +11,11 @@ inputs:
 expectedOutput:
   - - cumulocityType: measurement
       externalSource:
-        - externalId: sensor01
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: sensor01}
       payload:
         type: c8y_Weather
-        time: "2026-01-01T12:00:00.000Z"
+        time: 2026-01-01T12:00:00.000Z
         c8y_Temperature:
           T:
             value: 25.5
-            unit: "°C"
+            unit: °C
