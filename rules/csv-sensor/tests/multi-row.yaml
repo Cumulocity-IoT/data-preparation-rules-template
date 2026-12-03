@@ -12,27 +12,25 @@ inputs:
 expectedOutput:
   - - cumulocityType: measurement
       externalSource:
-        - externalId: node-01
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: node-01}
       payload:
         type: c8y_SensorReading
-        time: "2026-01-01T12:00:00.000Z"
-        temp:
-          value: 22.5
-          unit: ""
+        time: 2026-01-01T12:00:00.000Z
         hum:
           value: 45
           unit: ""
+        temp:
+          value: 22.5
+          unit: ""
     - cumulocityType: measurement
       externalSource:
-        - externalId: node-01
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: node-01}
       payload:
         type: c8y_SensorReading
-        time: "2026-01-01T12:00:00.000Z"
-        temp:
-          value: 12.3
-          unit: ""
+        time: 2026-01-01T12:00:00.000Z
         hum:
           value: 55
+          unit: ""
+        temp:
+          value: 12.3
           unit: ""

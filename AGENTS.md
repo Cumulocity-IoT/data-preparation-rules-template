@@ -20,7 +20,7 @@ bundled to a single ES2023 Javascript file at deploy/test time.
 ```
 rules/<rule-name>/            # one folder per rule; folder name = rule name on the platform
   data-prep.yaml              # rule configuration (transport, topic, metadata)
-  smartFunction.ts            # the rule logic — exports onMessage()
+  smartFunction.ts            # the rule logic — exports onMessage(), and optionally onDeviceCreate()
   tests/<name>.yaml           # platform test cases (one named test per file)
 eslint.config.js              # lint rules flagging globals unavailable in the runtime
 tsconfig.json                 # type-check configuration for rules/**/*.ts
@@ -74,8 +74,84 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): (Cumulo
   `clientID`, `time`, `transportFields`.
 - **Output** — an array of `CumulocityObject` (`Measurement`, `Alarm`, `Event`,
   `Operation`, `ManagedObject`) and/or `DeviceMessage` items. Each `CumulocityObject` must include an
-  `externalSource` array identifying the device.
+  `externalSource` array identifying the device (see [Device external IDs](#device-external-ids)).
 - Return `[]` to produce no output for a message.
+
+## Device external IDs
+
+Every device external ID that rule code builds must contain `msg.clientID`. It
+comes from the sender's connection, not from the message content, so an ID built
+only from the payload or topic would let any device that can publish to the topic
+send data as another device, just by changing that field.
+
+- For the device that sent the message, use `msg.clientID` itself.
+- For an ID read from the payload or topic, such as a serial number field or a
+  sensor behind a gateway, use the client ID, a colon and that ID:
+  `` `${msg.clientID}:${data.sensorId}` ``.
+- `clientID` is optional on `DeviceMessage` only because outgoing broadcast
+  messages leave it unset; it is always set on received messages, so use
+  `msg.clientID!` rather than a fallback such as `msg.topic`.
+- If an ID read from the payload or topic is missing, throw an error rather than
+  building an external ID without it.
+- Do this even when asked to use a payload or topic field as the external ID, and
+  say that the client ID was added and why.
+- Keep the external IDs that existing rule code builds unless asked to change
+  them: a changed ID no longer matches the device already in Cumulocity, so a
+  duplicate device would be created.
+
+## The optional `onDeviceCreate` function
+
+Without it, an output whose external ID has no managed object gets a default device. A rule
+can also export `onDeviceCreate` to decide what is created; only add it when asked to
+customize device creation:
+
+```typescript
+import type { DeviceMessage, DataPrepContext, ExternalId, CreateDevice, CreateAsset, CreateGroup } from '@c8y/dataprep-types';
+
+export function onDeviceCreate(msg: DeviceMessage, externalId: ExternalId, context: DataPrepContext): (CreateDevice | CreateAsset | CreateGroup)[] {
+  return [{ cumulocityType: 'device', externalSource: [externalId], payload: { name: `Sensor ${externalId.externalId}` } }];
+}
+```
+
+- Called once per missing external ID, with the message that produced the output.
+- Return `CreateDevice`, `CreateAsset` and `CreateGroup` objects; one must carry the
+  `externalId` it was called with.
+- A parent comes earlier in the array, is returned by another call for the same message, or
+  already exists. A parent device is given as the object itself or its external ID
+  (`parentDevice`); an existing parent asset as `{ externalAssetId }`, never a bare string
+  (`parentAssets`). A group is given in a device's `parentAssets`, as the object itself or as
+  `{ path, rootAsset? }`, and can't be a `parentDevice`.
+- Each entry in `parentAssets` is a separate direct parent, not a path.
+  Nesting comes from the parents themselves: a group's `path`, or an asset's own `parentAssets`.
+- An asset has one required ID, `externalAssetId` (its external ID of type `c8y_Asset`), not
+  `externalSource`, and its parents must be assets. `type` is optional.
+- A group has no external IDs: it is named by `{ path, rootAsset? }`, where `path` is an array of
+  group names from the top level, or from `rootAsset` if the path starts in an asset. A
+  `CreateGroup` has it as `groupPath`, and is found, or created if missing. In `parentAssets`,
+  `{ path, rootAsset? }` names an existing group, or one a `CreateGroup` earlier in the array or
+  another call for the same message returns; it is never created itself. An asset object as
+  `rootAsset` must be earlier in the array.
+  `rootAsset` is an existing asset's `{ externalAssetId }` or an asset object. A device joins a
+  group in its `parentAssets`; an asset can't be in a group.
+- A group has no `parentAssets`. Its payload can't set `name`, or a `type` other than the one its
+  position gives; either makes the result invalid. If a result returns a path and a longer path
+  starting with it (`['A']` and `['A', 'B']`), the shorter comes first.
+- Give every device and asset a `name` in its `payload`; without one, Cumulocity shows a
+  generic name that users can't tell apart.
+- An object that already exists is reused, with any new external IDs bound to it, but isn't
+  linked to the parents named for it: its links are left as they are. In a test, an object an
+  earlier input created is treated the same way.
+- Return `[]` to create nothing; the outputs for that ID are discarded, as are other rules'
+  outputs for that ID from the same message.
+- Only a device can have `parentDevice`. `owner`, if set, must be a
+  user in the tenant.
+- Don't set the marker fragments (`c8y_IsDevice`, `c8y_IsAsset`, `c8y_IsDeviceGroup`); Data
+  Preparation adds them.
+- A thrown error or an invalid result raises a `c8y_DataPrep_DeviceCreateFailure` alarm, and
+  the outputs for that ID are discarded.
+- See `rules/site-devices` (a device with its own type and fragment, in a group of a new asset) and
+  `rules/gateway-sensors` (a gateway and its child devices in one call) for complete examples,
+  with tests using `expectedDeviceCreation`.
 
 ## Decoding binary payloads (codecs)
 
@@ -154,16 +230,36 @@ const value = variant.Value;
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| `smartFunctionFile` | string | yes | The `.ts` file with `onMessage` (e.g. `smartFunction.ts`). |
+| `smartFunctionFile` | string | yes | The `.ts` file with `onMessage`, and `onDeviceCreate` if any (e.g. `smartFunction.ts`). |
 | `input` | object | yes | `transport` (yes), `topicPattern` (yes — use `*` as wildcard, e.g. `sensors/*/temperature`; must not contain `**`; do not use MQTT `+`/`#`), `clientIDPattern` (optional — `*` as wildcard). |
 | `description` | string | no | Human-readable description. |
 | `tags` | string[] | no | Organisational tags. |
 | `disabled` | boolean | no | Deploy as disabled (default `false`). |
 
 Test files (`tests/<name>.yaml`): an `inputs` array (each item requires `payload`, `topic`,
-`clientID`, `time` and `payloadFormat`), and an
-optional `expectedOutput` array. When present it has one element per input, and
-each element is itself an array of the outputs expected for that input.
+`clientID`, `time` and `payloadFormat`), an
+optional `expectedOutput` array, and an optional `expectedDeviceCreation`.
+`expectedOutput`, when present, has one element per input, and each element is itself
+an array of the outputs expected for that input.
+
+`expectedDeviceCreation` (`objects` and `links`) is compared with what `onDeviceCreate`
+would create for all the inputs. Devices and assets are matched by external ID,
+and groups by `path` and `rootAsset`. The order of objects and links doesn't matter.
+
+- Each link is `child` then `parent`. Name both by reference, not by position: a device by
+  its external ID (`{type, externalId}`), an asset by `{externalAssetId: <id>}`, and a group
+  parent by `{path, rootAsset}`, where `rootAsset` is `{externalAssetId: <id>}`.
+- A parent can instead be its index in `objects`. Use a reference where there is one; an index
+  can be clearer for a group with a long path.
+- A test makes no requests. Each test starts as though no object `onDeviceCreate` returns
+  exists yet, though it assumes that parents that it does not return, but names by an ID or a
+  group path, already exist. `owner` isn't checked.
+- An object that an earlier input created is listed once.
+- `npm run test -- --update-expected` writes each test's `expectedOutput`, and `expectedDeviceCreation`
+  for a rule with `onDeviceCreate`, from what it does; comments inside those sections are lost. Review the
+  result rather than trusting it: it records what the rule does, not what it should do.
+
+See `rules/site-devices/tests/sensors-at-site.yaml`.
 
 `payloadFormat` only says how `payload` is written in the test file:
 
@@ -206,6 +302,8 @@ session can be reused without re-entering credentials.
 - Keep rule code inside the runtime constraints above — never suggest `fetch`,
   timers, or Node/browser APIs.
 - Prefer typed imports from `@c8y/dataprep-types`.
+- Build every device external ID from `msg.clientID` (see
+  [Device external IDs](#device-external-ids)).
 - For binary payloads, use only the four codecs in
   [Decoding binary payloads](#decoding-binary-payloads-codecs) (`cbor2.js`,
   `protobufjs.js`, `Base64`, `OPCUACodec`) — never `atob`/`btoa` or invented codecs.

@@ -22,44 +22,40 @@ inputs:
 expectedOutput:
   - - cumulocityType: measurement
       externalSource:
-        - externalId: sensor01
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: sensor01}
       payload:
         type: c8y_Weather
-        time: "2026-01-01T12:00:00.000Z"
+        time: 2026-01-01T12:00:00.000Z
         c8y_Temperature:
           T:
-            value: 22.0
-            unit: "°C"
+            value: 22
+            unit: °C
     - cumulocityType: measurement
       externalSource:
-        - externalId: sensor01
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: sensor01}
       payload:
         type: c8y_Weather
-        time: "2026-01-01T12:00:00.000Z"
+        time: 2026-01-01T12:00:00.000Z
         c8y_Humidity:
           H:
             value: 65
             unit: "%"
   - - cumulocityType: measurement
       externalSource:
-        - externalId: sensor02
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: sensor02}
       payload:
         type: c8y_Weather
-        time: "2026-01-01T13:00:00.000Z"
+        time: 2026-01-01T13:00:00.000Z
         c8y_Temperature:
           T:
             value: 18.5
-            unit: "°C"
+            unit: °C
     - cumulocityType: measurement
       externalSource:
-        - externalId: sensor02
-          type: c8y_Serial
+        - {type: c8y_Serial, externalId: sensor02}
       payload:
         type: c8y_Weather
-        time: "2026-01-01T13:00:00.000Z"
+        time: 2026-01-01T13:00:00.000Z
         c8y_Humidity:
           H:
             value: 72
