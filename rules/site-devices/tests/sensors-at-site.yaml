@@ -1,0 +1,76 @@
+# Two sensors at one site. The first reports the site's region: the region, the site under it, the site's group and the
+# sensor in the group are created. The second sensor is created in the same group, which the first input created, so the
+# site and its group are expected once.
+inputs:
+  - payload: '{"site": "North", "region": "East", "temperature": 21.5}'
+    payloadFormat: json
+    topic: "sites/north/temperature"
+    clientID: "sensor01"
+    time: "2026-01-01T12:00:00.000Z"
+  - payload: '{"site": "North", "temperature": 19}'
+    payloadFormat: json
+    topic: "sites/north/temperature"
+    clientID: "sensor02"
+    time: "2026-01-01T12:01:00.000Z"
+
+expectedOutput:
+  - - cumulocityType: measurement
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor01}
+      payload:
+        type: acme_Temperature
+        time: 2026-01-01T12:00:00.000Z
+        acme_Temperature:
+          T:
+            value: 21.5
+            unit: C
+  - - cumulocityType: measurement
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor02}
+      payload:
+        type: acme_Temperature
+        time: 2026-01-01T12:01:00.000Z
+        acme_Temperature:
+          T:
+            value: 19
+            unit: C
+
+expectedDeviceCreation:
+  objects:
+    - cumulocityType: asset
+      externalAssetId: region-east
+      managedObject:
+        type: acme_Region
+        name: Region East
+    - cumulocityType: asset
+      externalAssetId: site-north
+      managedObject:
+        type: acme_Site
+        name: Site North
+    - cumulocityType: group
+      path: [Temperature sensors]
+      rootAsset: {externalAssetId: site-north}
+      managedObject: {}
+    - cumulocityType: device
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor01}
+      managedObject:
+        name: Sensor sensor01
+        type: acme_TemperatureSensor
+        c8y_Hardware:
+          serialNumber: sensor01
+    - cumulocityType: device
+      externalSource:
+        - {type: c8y_Serial, externalId: sensor02}
+      managedObject:
+        name: Sensor sensor02
+        type: acme_TemperatureSensor
+        c8y_Hardware:
+          serialNumber: sensor02
+  links:
+    - child: {externalAssetId: site-north}
+      parent: {externalAssetId: region-east}
+    - child: {type: c8y_Serial, externalId: sensor01}
+      parent: {path: [Temperature sensors], rootAsset: {externalAssetId: site-north}}
+    - child: {type: c8y_Serial, externalId: sensor02}
+      parent: {path: [Temperature sensors], rootAsset: {externalAssetId: site-north}}
