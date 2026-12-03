@@ -15,6 +15,9 @@ Key reminders for Smart Function (`rules/**/smartFunction.ts`) code:
 - Import types from `@c8y/dataprep-types`; export an `onMessage(msg, context)`
   returning an array of `CumulocityObject` / `DeviceMessage`, and optionally an
   `onDeviceCreate(msg, externalId, context)` returning the objects to create.
+- Every device external ID must contain `msg.clientID` (e.g. `${msg.clientID}:${data.sensorId}`
+  for an ID from the payload or topic), so a device can't send data as another by changing
+  its payload or topic.
 - Before finishing, ensure `npm run check`, `npm run lint`, and `npm run validate` pass.
 
 See [`AGENTS.md`](../AGENTS.md) for the full schema, runtime details, and workflow.

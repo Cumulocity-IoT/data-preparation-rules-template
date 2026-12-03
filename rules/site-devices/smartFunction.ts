@@ -18,7 +18,7 @@ interface Reading {
 }
 
 function sensorId(msg: DeviceMessage): ExternalId {
-  return { type: 'c8y_Serial', externalId: msg.clientID ?? msg.topic };
+  return { type: 'c8y_Serial', externalId: msg.clientID! }; // always set on received messages
 }
 
 export function onMessage(msg: DeviceMessage, context: DataPrepContext): CumulocityObject[] {

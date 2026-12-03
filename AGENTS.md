@@ -74,8 +74,30 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): (Cumulo
   `clientID`, `time`, `transportFields`.
 - **Output** — an array of `CumulocityObject` (`Measurement`, `Alarm`, `Event`,
   `Operation`, `ManagedObject`) and/or `DeviceMessage` items. Each `CumulocityObject` must include an
-  `externalSource` array identifying the device.
+  `externalSource` array identifying the device (see [Device external IDs](#device-external-ids)).
 - Return `[]` to produce no output for a message.
+
+## Device external IDs
+
+Every device external ID that rule code builds must contain `msg.clientID`. It
+comes from the sender's connection, not from the message content, so an ID built
+only from the payload or topic would let any device that can publish to the topic
+send data as another device, just by changing that field.
+
+- For the device that sent the message, use `msg.clientID` itself.
+- For an ID read from the payload or topic, such as a serial number field or a
+  sensor behind a gateway, use the client ID, a colon and that ID:
+  `` `${msg.clientID}:${data.sensorId}` ``.
+- `clientID` is optional on `DeviceMessage` only because outgoing broadcast
+  messages leave it unset; it is always set on received messages, so use
+  `msg.clientID!` rather than a fallback such as `msg.topic`.
+- If an ID read from the payload or topic is missing, throw an error rather than
+  building an external ID without it.
+- Do this even when asked to use a payload or topic field as the external ID, and
+  say that the client ID was added and why.
+- Keep the external IDs that existing rule code builds unless asked to change
+  them: a changed ID no longer matches the device already in Cumulocity, so a
+  duplicate device would be created.
 
 ## The optional `onDeviceCreate` function
 
@@ -280,6 +302,8 @@ session can be reused without re-entering credentials.
 - Keep rule code inside the runtime constraints above — never suggest `fetch`,
   timers, or Node/browser APIs.
 - Prefer typed imports from `@c8y/dataprep-types`.
+- Build every device external ID from `msg.clientID` (see
+  [Device external IDs](#device-external-ids)).
 - For binary payloads, use only the four codecs in
   [Decoding binary payloads](#decoding-binary-payloads-codecs) (`cbor2.js`,
   `protobufjs.js`, `Base64`, `OPCUACodec`) — never `atob`/`btoa` or invented codecs.

@@ -20,7 +20,7 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): Cumuloc
     return [];
   }
 
-  const deviceId = msg.clientID ?? msg.topic;
+  const deviceId = msg.clientID!; // always set on received messages
   const alarm: Alarm = {
     cumulocityType: 'alarm',
     externalSource: [{ externalId: deviceId, type: 'c8y_Serial' }],

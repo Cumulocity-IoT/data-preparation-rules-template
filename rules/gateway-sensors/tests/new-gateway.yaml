@@ -10,7 +10,7 @@ inputs:
 expectedOutput:
   - - cumulocityType: measurement
       externalSource:
-        - {type: c8y_Serial, externalId: s1}
+        - {type: c8y_Serial, externalId: "gw01:s1"}
       payload:
         type: acme_Temperature
         time: 2026-01-01T12:00:00.000Z
@@ -20,7 +20,7 @@ expectedOutput:
             unit: C
     - cumulocityType: measurement
       externalSource:
-        - {type: c8y_Serial, externalId: s2}
+        - {type: c8y_Serial, externalId: "gw01:s2"}
       payload:
         type: acme_Temperature
         time: 2026-01-01T12:00:00.000Z
@@ -39,18 +39,18 @@ expectedDeviceCreation:
         type: acme_Gateway
     - cumulocityType: device
       externalSource:
-        - {type: c8y_Serial, externalId: s1}
+        - {type: c8y_Serial, externalId: "gw01:s1"}
       managedObject:
         name: Sensor s1
         type: acme_TemperatureSensor
     - cumulocityType: device
       externalSource:
-        - {type: c8y_Serial, externalId: s2}
+        - {type: c8y_Serial, externalId: "gw01:s2"}
       managedObject:
         name: Sensor s2
         type: acme_TemperatureSensor
   links:
-    - child: {type: c8y_Serial, externalId: s1}
+    - child: {type: c8y_Serial, externalId: "gw01:s1"}
       parent: {type: c8y_Serial, externalId: gw01}
-    - child: {type: c8y_Serial, externalId: s2}
+    - child: {type: c8y_Serial, externalId: "gw01:s2"}
       parent: {type: c8y_Serial, externalId: gw01}
