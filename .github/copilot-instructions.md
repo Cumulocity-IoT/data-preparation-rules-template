@@ -13,6 +13,9 @@ Key reminders for Smart Function (`rules/**/smartFunction.ts`) code:
   `Base64`, `OPCUACodec`, and the importable `cbor2.js` and `protobufjs.js`.
 - Import types from `@c8y/dataprep-types`; export a single `onMessage(msg, context)`
   returning an array of `CumulocityObject` / `DeviceMessage`.
+- Every device external ID must contain `msg.clientID` (e.g. `${msg.clientID}:${data.sensorId}`
+  for an ID from the payload or topic), so a device can't send data as another by changing
+  its payload or topic.
 - Before finishing, ensure `npm run check`, `npm run lint`, and `npm run validate` pass.
 
 See [`AGENTS.md`](../AGENTS.md) for the full schema, runtime details, and workflow.
