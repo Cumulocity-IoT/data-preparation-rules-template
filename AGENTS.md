@@ -268,9 +268,9 @@ See `rules/site-devices/tests/sensors-at-site.yaml`.
 | `json` | JSON text |
 | `text` | Plain text |
 | `base64` | Binary data, base64-encoded |
-| `binary` | Binary data as hex digits (e.g. `"7b 22 61 22 7d"`) |
+| `hexadecimal` | Binary data as hex digits (e.g. `"7b 22 61 22 7d"`) |
 
-`base64` and `binary` payloads reach your rule as raw bytes in a `Uint8Array`, so the rule does not need to base64-decode `msg.payload` itself.
+`base64` and `hexadecimal` payloads reach your rule as raw bytes in a `Uint8Array`, so the rule does not need to base64-decode `msg.payload` itself.
 
 The authoritative schemas are `data-prep.schema.json` and `test-case.schema.json`
 in `node_modules/@c8y/dataprep-types/schemas/`.
