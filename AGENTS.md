@@ -79,10 +79,18 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): (Cumulo
 
 ## Device external IDs
 
-Every device external ID that rule code builds must contain `msg.clientID`. It
-comes from the sender's connection, not from the message content, so an ID built
-only from the payload or topic would let any device that can publish to the topic
-send data as another device, just by changing that field.
+Keep the external IDs that existing rule code builds from the message as they are,
+even one without the client ID, unless asked to change them: a changed ID no longer
+matches the device already in Cumulocity, so a duplicate device would be created. An
+output or an `onDeviceCreate` added for a device the code already names uses the ID
+the code builds for it. An ID the code can't build, such as one read from a property
+the message doesn't have, isn't kept: replace it as described below.
+
+Every other device external ID, which is one for a device the existing code doesn't
+name yet or one you are asked to change, must contain `msg.clientID`. It comes
+from the sender's connection, not from the message content, so an ID built only
+from the payload or topic would let any device that can publish to the topic send
+data as another device, just by changing that field.
 
 - For the device that sent the message, use `msg.clientID` itself.
 - For an ID read from the payload or topic, such as a serial number field or a
@@ -95,9 +103,6 @@ send data as another device, just by changing that field.
   building an external ID without it.
 - Do this even when asked to use a payload or topic field as the external ID, and
   say that the client ID was added and why.
-- Keep the external IDs that existing rule code builds unless asked to change
-  them: a changed ID no longer matches the device already in Cumulocity, so a
-  duplicate device would be created.
 
 ## The optional `onDeviceCreate` function
 
@@ -114,6 +119,8 @@ export function onDeviceCreate(msg: DeviceMessage, externalId: ExternalId, conte
 ```
 
 - Called once per missing external ID, with the message that produced the output.
+- A device's external ID follows [Device external IDs](#device-external-ids): one that
+  `onMessage` already builds stays as it is, and a new one uses `msg.clientID`.
 - Return `CreateDevice`, `CreateAsset` and `CreateGroup` objects; one must carry the
   `externalId` it was called with.
 - A parent comes earlier in the array, is returned by another call for the same message, or
@@ -182,6 +189,11 @@ const temperature = data.temperature;
 - On the decoded value use `.get(key)` **only for numeric keys**
   (e.g. `data.get(0)` — CBOR-encoded SenML uses numeric keys); otherwise use
   normal dot/bracket notation (`data.temperature`, `data['temperature']`).
+- SenML in CBOR is an array of records with integer keys: -2 base name, -3 base
+  time, -4 base unit, -5 base value, 0 name, 1 unit, 2 value, 3 string value, 4
+  boolean value, 6 time. A base field applies to its own record and every later
+  one until another record sets it; a record's full name is the base name followed
+  by its name, and its time is the base time plus its time.
 
 ### Protobuf — `protobufjs.js`
 
@@ -196,7 +208,15 @@ const obj = Reading.toObject(decoded); // { temp: ... }
 ```
 
 - `protobuf.parse(source: string)` → `{ root, package }`. The schema string must
-  be valid `.proto` syntax (declare `syntax = "proto3";`).
+  be valid `.proto` syntax. Start it with `syntax = "proto3";` unless the schema
+  you were given has its own syntax line: without one it is read as proto2, which
+  rejects a field with no `optional`, `required` or `repeated` label.
+- Sparkplug B is Protobuf with a fixed proto2 schema. `Payload`: `timestamp` = 1,
+  `metrics` = 2, `seq` = 3, `uuid` = 4, `body` = 5. `Metric`: `name` = 1, `alias` = 2,
+  `timestamp` = 3, `datatype` = 4, `is_historical` = 5, `is_transient` = 6,
+  `is_null` = 7, then the value fields `int_value` = 10, `long_value` = 11,
+  `float_value` = 12, `double_value` = 13, `boolean_value` = 14, `string_value` = 15,
+  `bytes_value` = 16.
 - `root.lookupType(name)` → a message type with `decode(payload)`, `encode(msg)`,
   and `toObject(decoded)`.
 - `toObject(decoded)` converts snake_case schema fields into camelCase properties.
@@ -302,8 +322,8 @@ session can be reused without re-entering credentials.
 - Keep rule code inside the runtime constraints above — never suggest `fetch`,
   timers, or Node/browser APIs.
 - Prefer typed imports from `@c8y/dataprep-types`.
-- Build every device external ID from `msg.clientID` (see
-  [Device external IDs](#device-external-ids)).
+- Keep the external IDs that existing code builds; build every other device
+  external ID from `msg.clientID` (see [Device external IDs](#device-external-ids)).
 - For binary payloads, use only the four codecs in
   [Decoding binary payloads](#decoding-binary-payloads-codecs) (`cbor2.js`,
   `protobufjs.js`, `Base64`, `OPCUACodec`) — never `atob`/`btoa` or invented codecs.
