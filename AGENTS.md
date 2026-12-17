@@ -136,8 +136,8 @@ export function onDeviceCreate(msg: DeviceMessage, externalId: ExternalId, conte
 - A group has no `parentAssets`. Its payload can't set `name`, or a `type` other than the one its
   position gives; either makes the result invalid. If a result returns a path and a longer path
   starting with it (`['A']` and `['A', 'B']`), the shorter comes first.
-- Give every device and asset a `name` in its `payload`; without one, Cumulocity shows a
-  generic name that users can't tell apart.
+- Give every asset a `name` in its `payload`, since the result is invalid without one, and every
+  device one too: without one, Cumulocity shows a generic name that users can't tell apart.
 - An object that already exists is reused, with any new external IDs bound to it, but isn't
   linked to the parents named for it: its links are left as they are. In a test, an object an
   earlier input created is treated the same way.
@@ -238,9 +238,23 @@ const value = variant.Value;
 
 Test files (`tests/<name>.yaml`): an `inputs` array (each item requires `payload`, `topic`,
 `clientID`, `time` and `payloadFormat`), an
-optional `expectedOutput` array, and an optional `expectedDeviceCreation`.
+optional `expectedOutput` array, an optional `expectedDeviceCreation`, and an optional `outputFilter`.
 `expectedOutput`, when present, has one element per input, and each element is itself
 an array of the outputs expected for that input.
+
+`outputFilter` is applied to the expected and actual outputs before they are compared, so
+that values which change on every run, such as the current time, don't make a test fail.
+Its `mode` is `exclude`, which removes the lines its `pattern` matches, or `include`, which
+keeps only those lines. The `pattern` is a Javascript regular expression, used with no flags,
+so it is case-sensitive. It is tested against each line of each output written as
+pretty-printed JSON, one field per line, such as `    "time": "2025-06-15T10:30:00.000Z",`,
+and matches anywhere in the line unless anchored with `^` or `$`. For example:
+
+```yaml
+outputFilter:
+  mode: exclude
+  pattern: '"time":'
+```
 
 `expectedDeviceCreation` (`objects` and `links`) is compared with what `onDeviceCreate`
 would create for all the inputs. Devices and assets are matched by external ID,
