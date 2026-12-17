@@ -136,8 +136,8 @@ export function onDeviceCreate(msg: DeviceMessage, externalId: ExternalId, conte
 - A group has no `parentAssets`. Its payload can't set `name`, or a `type` other than the one its
   position gives; either makes the result invalid. If a result returns a path and a longer path
   starting with it (`['A']` and `['A', 'B']`), the shorter comes first.
-- Give every device and asset a `name` in its `payload`; without one, Cumulocity shows a
-  generic name that users can't tell apart.
+- Give every asset a `name` in its `payload`, since the result is invalid without one, and every
+  device one too: without one, Cumulocity shows a generic name that users can't tell apart.
 - An object that already exists is reused, with any new external IDs bound to it, but isn't
   linked to the parents named for it: its links are left as they are. In a test, an object an
   earlier input created is treated the same way.
