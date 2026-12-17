@@ -6,7 +6,7 @@
 name: Automatic PR approval
 
 on:
-  pull_request_target:
+  pull_request:
     types: [synchronize, opened, reopened, labeled, unlabeled, ready_for_review]
 
 jobs:
