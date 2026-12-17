@@ -238,9 +238,23 @@ const value = variant.Value;
 
 Test files (`tests/<name>.yaml`): an `inputs` array (each item requires `payload`, `topic`,
 `clientID`, `time` and `payloadFormat`), an
-optional `expectedOutput` array, and an optional `expectedDeviceCreation`.
+optional `expectedOutput` array, an optional `expectedDeviceCreation`, and an optional `outputFilter`.
 `expectedOutput`, when present, has one element per input, and each element is itself
 an array of the outputs expected for that input.
+
+`outputFilter` is applied to the expected and actual outputs before they are compared, so
+that values which change on every run, such as the current time, don't make a test fail.
+Its `mode` is `exclude`, which removes the lines its `pattern` matches, or `include`, which
+keeps only those lines. The `pattern` is a Javascript regular expression, used with no flags,
+so it is case-sensitive. It is tested against each line of each output written as
+pretty-printed JSON, one field per line, such as `    "time": "2025-06-15T10:30:00.000Z",`,
+and matches anywhere in the line unless anchored with `^` or `$`. For example:
+
+```yaml
+outputFilter:
+  mode: exclude
+  pattern: '"time":'
+```
 
 `expectedDeviceCreation` (`objects` and `links`) is compared with what `onDeviceCreate`
 would create for all the inputs. Devices and assets are matched by external ID,
