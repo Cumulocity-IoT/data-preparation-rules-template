@@ -159,9 +159,9 @@ expectedOutput:                  # optional
 | `json` | JSON text |
 | `text` | Plain text |
 | `base64` | Binary data, base64-encoded |
-| `binary` | Binary data as hex digits |
+| `hexadecimal` | Binary data as hex digits |
 
-`base64` and `binary` payloads reach your rule as raw bytes in a `Uint8Array`, so you do not need to base64-decode `msg.payload` yourself.
+`base64` and `hexadecimal` payloads reach your rule as raw bytes in a `Uint8Array`, so you do not need to base64-decode `msg.payload` yourself.
 
 A test **passes** if no runtime error occurs in `onMessage` or `onDeviceCreate`, and `onDeviceCreate` returns no invalid result. If
 `expectedOutput` is present, each input's outputs must also match it, element by element and
