@@ -6,8 +6,13 @@
 name: Automatic PR approval
 
 on:
-  pull_request_target:
+  pull_request:
     types: [synchronize, opened, reopened, labeled, unlabeled, ready_for_review]
+
+# Dependabot-triggered runs get a read-only token unless raised here
+permissions:
+  contents: write
+  pull-requests: write
 
 jobs:
   auto-approve:

@@ -79,10 +79,18 @@ export function onMessage(msg: DeviceMessage, context: DataPrepContext): (Cumulo
 
 ## Device external IDs
 
-Every device external ID that rule code builds must contain `msg.clientID`. It
-comes from the sender's connection, not from the message content, so an ID built
-only from the payload or topic would let any device that can publish to the topic
-send data as another device, just by changing that field.
+Keep the external IDs that existing rule code builds from the message as they are,
+even one without the client ID, unless asked to change them: a changed ID no longer
+matches the device already in Cumulocity, so a duplicate device would be created. An
+output or an `onDeviceCreate` added for a device the code already names uses the ID
+the code builds for it. An ID the code can't build, such as one read from a property
+the message doesn't have, isn't kept: replace it as described below.
+
+Every other device external ID, which is one for a device the existing code doesn't
+name yet or one you are asked to change, must contain `msg.clientID`. It comes
+from the sender's connection, not from the message content, so an ID built only
+from the payload or topic would let any device that can publish to the topic send
+data as another device, just by changing that field.
 
 - For the device that sent the message, use `msg.clientID` itself.
 - For an ID read from the payload or topic, such as a serial number field or a
@@ -95,9 +103,6 @@ send data as another device, just by changing that field.
   building an external ID without it.
 - Do this even when asked to use a payload or topic field as the external ID, and
   say that the client ID was added and why.
-- Keep the external IDs that existing rule code builds unless asked to change
-  them: a changed ID no longer matches the device already in Cumulocity, so a
-  duplicate device would be created.
 
 ## The optional `onDeviceCreate` function
 
@@ -114,6 +119,8 @@ export function onDeviceCreate(msg: DeviceMessage, externalId: ExternalId, conte
 ```
 
 - Called once per missing external ID, with the message that produced the output.
+- A device's external ID follows [Device external IDs](#device-external-ids): one that
+  `onMessage` already builds stays as it is, and a new one uses `msg.clientID`.
 - Return `CreateDevice`, `CreateAsset` and `CreateGroup` objects; one must carry the
   `externalId` it was called with.
 - A parent comes earlier in the array, is returned by another call for the same message, or
@@ -136,8 +143,8 @@ export function onDeviceCreate(msg: DeviceMessage, externalId: ExternalId, conte
 - A group has no `parentAssets`. Its payload can't set `name`, or a `type` other than the one its
   position gives; either makes the result invalid. If a result returns a path and a longer path
   starting with it (`['A']` and `['A', 'B']`), the shorter comes first.
-- Give every device and asset a `name` in its `payload`; without one, Cumulocity shows a
-  generic name that users can't tell apart.
+- Give every asset a `name` in its `payload`, since the result is invalid without one, and every
+  device one too: without one, Cumulocity shows a generic name that users can't tell apart.
 - An object that already exists is reused, with any new external IDs bound to it, but isn't
   linked to the parents named for it: its links are left as they are. In a test, an object an
   earlier input created is treated the same way.
@@ -182,6 +189,11 @@ const temperature = data.temperature;
 - On the decoded value use `.get(key)` **only for numeric keys**
   (e.g. `data.get(0)` — CBOR-encoded SenML uses numeric keys); otherwise use
   normal dot/bracket notation (`data.temperature`, `data['temperature']`).
+- SenML in CBOR is an array of records with integer keys: -2 base name, -3 base
+  time, -4 base unit, -5 base value, 0 name, 1 unit, 2 value, 3 string value, 4
+  boolean value, 6 time. A base field applies to its own record and every later
+  one until another record sets it; a record's full name is the base name followed
+  by its name, and its time is the base time plus its time.
 
 ### Protobuf — `protobufjs.js`
 
@@ -196,7 +208,15 @@ const obj = Reading.toObject(decoded); // { temp: ... }
 ```
 
 - `protobuf.parse(source: string)` → `{ root, package }`. The schema string must
-  be valid `.proto` syntax (declare `syntax = "proto3";`).
+  be valid `.proto` syntax. Start it with `syntax = "proto3";` unless the schema
+  you were given has its own syntax line: without one it is read as proto2, which
+  rejects a field with no `optional`, `required` or `repeated` label.
+- Sparkplug B is Protobuf with a fixed proto2 schema. `Payload`: `timestamp` = 1,
+  `metrics` = 2, `seq` = 3, `uuid` = 4, `body` = 5. `Metric`: `name` = 1, `alias` = 2,
+  `timestamp` = 3, `datatype` = 4, `is_historical` = 5, `is_transient` = 6,
+  `is_null` = 7, then the value fields `int_value` = 10, `long_value` = 11,
+  `float_value` = 12, `double_value` = 13, `boolean_value` = 14, `string_value` = 15,
+  `bytes_value` = 16.
 - `root.lookupType(name)` → a message type with `decode(payload)`, `encode(msg)`,
   and `toObject(decoded)`.
 - `toObject(decoded)` converts snake_case schema fields into camelCase properties.
@@ -238,9 +258,23 @@ const value = variant.Value;
 
 Test files (`tests/<name>.yaml`): an `inputs` array (each item requires `payload`, `topic`,
 `clientID`, `time` and `payloadFormat`), an
-optional `expectedOutput` array, and an optional `expectedDeviceCreation`.
+optional `expectedOutput` array, an optional `expectedDeviceCreation`, and an optional `outputFilter`.
 `expectedOutput`, when present, has one element per input, and each element is itself
 an array of the outputs expected for that input.
+
+`outputFilter` is applied to the expected and actual outputs before they are compared, so
+that values which change on every run, such as the current time, don't make a test fail.
+Its `mode` is `exclude`, which removes the lines its `pattern` matches, or `include`, which
+keeps only those lines. The `pattern` is a Javascript regular expression, used with no flags,
+so it is case-sensitive. It is tested against each line of each output written as
+pretty-printed JSON, one field per line, such as `    "time": "2025-06-15T10:30:00.000Z",`,
+and matches anywhere in the line unless anchored with `^` or `$`. For example:
+
+```yaml
+outputFilter:
+  mode: exclude
+  pattern: '"time":'
+```
 
 `expectedDeviceCreation` (`objects` and `links`) is compared with what `onDeviceCreate`
 would create for all the inputs. Devices and assets are matched by external ID,
@@ -302,8 +336,8 @@ session can be reused without re-entering credentials.
 - Keep rule code inside the runtime constraints above — never suggest `fetch`,
   timers, or Node/browser APIs.
 - Prefer typed imports from `@c8y/dataprep-types`.
-- Build every device external ID from `msg.clientID` (see
-  [Device external IDs](#device-external-ids)).
+- Keep the external IDs that existing code builds; build every other device
+  external ID from `msg.clientID` (see [Device external IDs](#device-external-ids)).
 - For binary payloads, use only the four codecs in
   [Decoding binary payloads](#decoding-binary-payloads-codecs) (`cbor2.js`,
   `protobufjs.js`, `Base64`, `OPCUACodec`) — never `atob`/`btoa` or invented codecs.
