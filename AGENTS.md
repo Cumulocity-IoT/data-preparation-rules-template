@@ -192,8 +192,11 @@ const temperature = data.temperature;
 - SenML in CBOR is an array of records with integer keys: -2 base name, -3 base
   time, -4 base unit, -5 base value, 0 name, 1 unit, 2 value, 3 string value, 4
   boolean value, 6 time. A base field applies to its own record and every later
-  one until another record sets it; a record's full name is the base name followed
-  by its name, and its time is the base time plus its time.
+  one until another record sets it. A record's full name is the base name followed
+  by its name, its value is the base value plus its value, its unit is the base
+  unit unless it has its own, and its time is the base time plus its time, in
+  seconds. If that sum is below `2**28`, it is relative to now:
+  `new Date(msg.time.getTime() + time * 1000)`.
 
 ### Protobuf — `protobufjs.js`
 
@@ -208,18 +211,29 @@ const obj = Reading.toObject(decoded); // { temp: ... }
 ```
 
 - `protobuf.parse(source: string)` → `{ root, package }`. The schema string must
-  be valid `.proto` syntax. Start it with `syntax = "proto3";` unless the schema
-  you were given has its own syntax line: without one it is read as proto2, which
-  rejects a field with no `optional`, `required` or `repeated` label.
+  be valid `.proto` syntax. Without a syntax line it is read as proto2, which
+  rejects a field outside a `oneof` or `map` that has no `optional`, `required`
+  or `repeated` label. If the schema you were given has no syntax line and such
+  fields have no labels, start it with `syntax = "proto3";`. Leave a schema whose
+  fields have labels as it is: proto3 rejects `required` fields and groups.
 - Sparkplug B is Protobuf with a fixed proto2 schema. `Payload`: `timestamp` = 1,
   `metrics` = 2, `seq` = 3, `uuid` = 4, `body` = 5. `Metric`: `name` = 1, `alias` = 2,
   `timestamp` = 3, `datatype` = 4, `is_historical` = 5, `is_transient` = 6,
-  `is_null` = 7, then the value fields `int_value` = 10, `long_value` = 11,
-  `float_value` = 12, `double_value` = 13, `boolean_value` = 14, `string_value` = 15,
-  `bytes_value` = 16.
+  `is_null` = 7, then the value fields, in `oneof value`: `int_value` = 10
+  (uint32), `long_value` = 11 (uint64), `float_value` = 12, `double_value` = 13,
+  `boolean_value` = 14, `string_value` = 15, `bytes_value` = 16.
+- In Sparkplug B, a value field that wasn't sent reads as its default, such as 0,
+  not `undefined`: read the value from the field that `metric.value` names, such
+  as `'doubleValue'`.
+- In Sparkplug B, a signed metric holds a negative value as its two's complement.
+  Convert `metric.intValue` by `datatype`: `(v << 24) >> 24` for Int8 (1),
+  `(v << 16) >> 16` for Int16 (2) and `v | 0` for Int32 (3). For Int64 (4), call
+  `.toSigned().toNumber()` on `metric.longValue` in the decoded message, before
+  any `toObject` call, since it decodes as a `Long`.
 - `root.lookupType(name)` → a message type with `decode(payload)`, `encode(msg)`,
   and `toObject(decoded)`.
-- `toObject(decoded)` converts snake_case schema fields into camelCase properties.
+- protobufjs turns the schema's snake_case field names into camelCase
+  properties, so read a field declared as `double_value` as `doubleValue`.
 
 ### Base64 — `Base64` global (no import)
 
