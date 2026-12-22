@@ -88,8 +88,11 @@ its parents: it isn't linked to the parents `onDeviceCreate` names for it.
 
 The Smart Function runs in a **restricted runtime** — not Node.js, not a browser.
 
-- **Available:** ES2023 built-ins, `console`, `TextDecoder`, `TextEncoder`, `Base64`,
-  `OPCUACodec`, and the importable bundled libraries `cbor2.js` and `protobufjs.js`.
+- **Available:** ES2023 built-ins, `console`, `TextDecoder`, `TextEncoder`, `atob`,
+  `btoa`, `Uint8Array.fromBase64`/`toBase64`, `Base64`, `OPCUACodec`, and the
+  importable bundled libraries `cbor2.js` and `protobufjs.js`. For base64, use
+  `Uint8Array.fromBase64`/`toBase64`: the older `Base64.encode` puts a newline every
+  76 characters.
 - **Not available:** `fetch`, timers (`setTimeout`/`setInterval`), `process`, `Buffer`,
   `require`, DOM/browser APIs, `eval`/`new Function`. `npm run lint` flags these.
 

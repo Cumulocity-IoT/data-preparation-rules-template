@@ -10,7 +10,8 @@ Key reminders for Smart Function (`rules/**/smartFunction.ts`) code:
   `require`, `module`, `__dirname`, `__filename`, DOM/browser APIs, `eval`, or
   `new Function`.
 - Available globals: ES2023 built-ins plus `console`, `TextDecoder`, `TextEncoder`,
-  `Base64`, `OPCUACodec`.
+  `atob`, `btoa`, `Base64`, `OPCUACodec`. For base64, use `Uint8Array.fromBase64()`
+  and `toBase64()`.
 - Importable codec modules: `cbor2.js` and `protobufjs.js`.
 - Import types from `@c8y/dataprep-types`; export an `onMessage(msg, context)`
   returning an array of `CumulocityObject` / `DeviceMessage`, and optionally an
