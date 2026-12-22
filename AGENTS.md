@@ -43,8 +43,8 @@ The runtime executing `onMessage` is a **restricted Javascript sandbox**. It is
 **Available:**
 - ES2023 language features and standard built-in objects (`JSON`, `Math`, `Date`,
   `Array`, `Object`, `Map`, `Set`, `String`, `Number`, `RegExp`, etc.)
-- Platform-provided globals: `console`, `TextDecoder`, `TextEncoder`, `Base64`,
-  `OPCUACodec` (see [Decoding binary payloads](#decoding-binary-payloads-codecs))
+- Platform-provided globals: `console`, `TextDecoder`, `TextEncoder`, `atob`,
+  `btoa`, `Base64`, `OPCUACodec` (see [Decoding binary payloads](#decoding-binary-payloads-codecs))
 - Importable bundled codec libraries: `cbor2.js`, `protobufjs.js`
 
 **NOT available — do not use these in rule code:**
@@ -172,8 +172,8 @@ on the format:
   full signatures are declared in `@c8y/dataprep-types`, so imports and method
   calls are type-checked by `npm run check` and autocomplete in the IDE.
 
-Only these four codecs exist — do not assume any others. `atob`/`btoa` are **not**
-available; use `Base64` instead.
+Only these four codecs exist — do not assume any others. For base64, use
+`Uint8Array.fromBase64()` and `toBase64()`.
 
 ### CBOR — `cbor2.js`
 
@@ -221,17 +221,24 @@ const obj = Reading.toObject(decoded); // { temp: ... }
   and `toObject(decoded)`.
 - `toObject(decoded)` converts snake_case schema fields into camelCase properties.
 
-### Base64 — `Base64` global (no import)
+### Base64 — built into `Uint8Array` (no import)
 
 ```typescript
-const bytes = Base64.decode('SGVsbG8=');     // Uint8Array
-const str   = Base64.decodeStr('SGVsbG8=');  // "Hello"
+const bytes = Uint8Array.fromBase64('SGVsbG8=');                // Uint8Array
+const str   = new TextDecoder().decode(bytes);                  // "Hello"
+const b64   = new TextEncoder().encode('Hello').toBase64();     // "SGVsbG8="
 ```
 
-- `decode(bstr: string): Uint8Array` / `encode(buffer: Uint8Array): string`.
-- `decodeStr(bstr: string): string` / `encodeStr(str: string): string` — operate
-  on plain strings rather than byte arrays.
-- Capitalisation matters: it is `Base64`, not `base64`.
+- `Uint8Array.fromBase64(text)` decodes to bytes; `bytes.toBase64()` encodes to a
+  single-line string.
+- For base64url (`-` and `_` instead of `+` and `/`), pass
+  `{ alphabet: 'base64url' }` to either; `toBase64` also takes `omitPadding: true`.
+- For text, encode it with `TextEncoder` first, or decode the bytes with
+  `TextDecoder` after.
+- `atob` and `btoa` also work, on binary strings (one character per byte); `btoa`
+  throws for characters above U+00FF.
+- Don't use the older `Base64` global in new code: its `encode` and `encodeStr`
+  put a newline every 76 characters.
 
 ### OPC UA — `OPCUACodec` global (no import)
 
@@ -340,7 +347,8 @@ session can be reused without re-entering credentials.
   external ID from `msg.clientID` (see [Device external IDs](#device-external-ids)).
 - For binary payloads, use only the four codecs in
   [Decoding binary payloads](#decoding-binary-payloads-codecs) (`cbor2.js`,
-  `protobufjs.js`, `Base64`, `OPCUACodec`) — never `atob`/`btoa` or invented codecs.
+  `protobufjs.js`, `Uint8Array.fromBase64`/`toBase64`, `OPCUACodec`) — never invented
+  codecs. `atob`/`btoa` are fine for binary strings.
 - When adding a rule, use `npm run create-rule -- <name>` rather than hand-creating
   folders, then edit the generated files.
 - Always run `npm run check`, `npm run lint`, and `npm run validate` before
